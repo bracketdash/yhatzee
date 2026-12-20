@@ -1,0 +1,11 @@
+{
+  "name": "yhatzee",
+  "private": true,
+  "description": "Tell it your dice roll and the boxes you've filled, and it says whether to roll again and which dice, or which box to score.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playset": "^1.1.0"
+  }
+}

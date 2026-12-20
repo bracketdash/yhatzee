@@ -1,0 +1,180 @@
+/* Yhatzee Companion: only what's particular to this app.
+   The frame and colors come from Playset (playset.css). */
+
+h2 { margin: var(--ps-space-6) 0 var(--ps-space-2); }
+h2:first-child:not(.ps-pane + .ps-pane > *) { margin-top: 0; }
+h2 + .ps-hint { margin-top: -4px; }
+
+/* Side by side, each pane's heading starts at the top (Playset's own rule for that sits in its layer, below this file). */
+@media (min-width: 960px) {
+  .ps-panes > .ps-pane > h2:first-child { margin-top: 0; }
+}
+
+/* ---------- the five dice ---------- */
+
+.dice {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.dice > input {
+  border: 2px solid var(--ps-line-strong);
+  border-radius: 12px;
+  box-shadow: inset 0 -4px 0 var(--ps-surface-3);
+  caret-color: transparent;
+  color: var(--ps-ink);
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  height: 62px;
+  min-height: 0;
+  padding: 0 0 4px;
+  text-align: center;
+  text-transform: uppercase;
+  width: 62px;
+}
+
+/* An empty die: a dashed outline. */
+.dice > input:placeholder-shown {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.dice > input::placeholder {
+  color: var(--ps-faint);
+  font-weight: 400;
+}
+
+.dice > input:focus {
+  border-color: var(--ps-accent);
+  border-style: solid;
+  box-shadow: var(--ps-ring);
+}
+
+.dice > input::selection {
+  background: none;
+}
+
+/* ---------- combos already used ---------- */
+
+.used {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Each combo is a chip: plain while it's still open, struck through once used. */
+.used > label {
+  align-items: center;
+  position: relative;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line-strong);
+  border-radius: var(--ps-radius-round);
+  color: var(--ps-text);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: var(--ps-text-sm);
+  font-weight: var(--ps-weight-medium);
+  height: 30px;
+  padding: 0 12px;
+  transition: background-color var(--ps-ease), color var(--ps-ease);
+  user-select: none;
+}
+
+.used > label:hover {
+  background: var(--ps-surface-2);
+}
+
+.used > label:has(input:checked) {
+  background: var(--ps-surface-3);
+  border-color: var(--ps-line);
+  color: var(--ps-faint);
+  text-decoration: line-through;
+}
+
+/* The checkbox covers its chip, unseen, so Tab reaches it and Space ticks it. */
+.used > label > input {
+  cursor: pointer;
+  height: 100%;
+  left: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.used > label:has(input:focus-visible) {
+  border-color: var(--ps-accent);
+  box-shadow: var(--ps-ring);
+}
+
+/* ---------- the suggestion ---------- */
+
+.suggestion {
+  background: var(--ps-accent-soft);
+  border-radius: var(--ps-radius-lg);
+  color: var(--ps-ink);
+  font-size: var(--ps-text-lg);
+  font-weight: var(--ps-weight-bold);
+  line-height: 1.4;
+  margin: 0;
+  padding: var(--ps-space-3) var(--ps-space-4);
+}
+
+.suggestion.no-suggestion {
+  background: var(--ps-surface-2);
+  color: var(--ps-muted);
+  font-size: var(--ps-text-md);
+  font-weight: 400;
+}
+
+.your-combos {
+  padding-top: var(--ps-space-4);
+}
+
+.your-combos.hidden {
+  display: none;
+}
+
+/* The scores each combo would get with this roll. */
+.your-combos table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  width: 100%;
+}
+
+.your-combos th {
+  border-bottom: 1px solid var(--ps-line-strong);
+  color: var(--ps-muted);
+  font-size: var(--ps-text-xs);
+  font-weight: var(--ps-weight-bold);
+  letter-spacing: 0.06em;
+  padding: 0 4px 6px;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.your-combos td {
+  color: var(--ps-text);
+  font-size: var(--ps-text-md);
+  padding: 7px 4px;
+  text-align: right;
+}
+
+.your-combos th:first-child,
+.your-combos td:first-child {
+  text-align: left;
+}
+
+.your-combos tr:not(:last-of-type) td {
+  border-bottom: 1px solid var(--ps-line);
+}
+
+/* Start over sits under the combos. */
+.tools {
+  display: flex;
+  justify-content: center;
+  margin: var(--ps-space-5) 0 0;
+}

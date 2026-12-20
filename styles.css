@@ -5,11 +5,6 @@
 h2:first-child:not(.ps-pane + .ps-pane > *) { margin-top: 0; }
 h2 + .ps-hint { margin-top: -4px; }
 
-/* Side by side, each pane's heading starts at the top (Playset's own rule for that sits in its layer, below this file). */
-@media (min-width: 960px) {
-  .ps-panes > .ps-pane > h2:first-child { margin-top: 0; }
-}
-
 /* ---------- the five dice ---------- */
 
 .dice {

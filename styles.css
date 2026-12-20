@@ -1,7 +1,7 @@
 /* Yhatzee Companion: only what's particular to this app.
    The frame and colors come from Playset (playset.css). */
 
-h2 { margin: var(--ps-space-6) 0 var(--ps-space-2); }
+.ps-container h2 { margin: var(--ps-space-6) 0 var(--ps-space-2); }
 h2:first-child:not(.ps-pane + .ps-pane > *) { margin-top: 0; }
 h2 + .ps-hint { margin-top: -4px; }
 

@@ -84,7 +84,7 @@ h2 + .ps-hint { margin-top: -4px; }
 .used > label:has(input:checked) {
   background: var(--ps-surface-3);
   border-color: var(--ps-line);
-  color: var(--ps-faint);
+  color: var(--ps-muted);
   text-decoration: line-through;
 }
 

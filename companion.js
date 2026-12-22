@@ -162,7 +162,7 @@ function getCombos(diceArr, unusedCombos, joker = false) {
     .sort((a, b) => b.points - a.points);
 }
 
-// Shared helpers (logic/combos.js, logic/dice.js), from the page or in Node.
+// From Playset's utils plugin, on the page or in Node.
 const Combos = typeof Playset !== "undefined" ? Playset.combos : require("playset/utils").combos;
 const Dice = typeof Playset !== "undefined" ? Playset.dice : require("playset/utils").dice;
 
@@ -181,7 +181,7 @@ function getSuggestion(diceArr, usedCombos) {
     return found.length ? found[0].points : 0;
   };
   const combos = getCombos(diceArr, unusedCombos, isJoker(diceArr, usedCombos));
-  const currenHighScore = combos.length ? combos[0].points : 0;
+  const currentHighScore = combos.length ? combos[0].points : 0;
   const optionChanceMap = [];
   rerollOptions.forEach((rerollOption) => {
     // Each way the picked-up dice can land, with its chance. Scores don't care
@@ -191,7 +191,7 @@ function getSuggestion(diceArr, usedCombos) {
     for (const { counts, p } of Dice.outcomes(k)) {
       const newDiceArr = [...diceArr];
       Dice.diceOf(counts).forEach((value, i) => { newDiceArr[rerollOption[i]] = value; });
-      if (best(newDiceArr) > currenHighScore) better += p;
+      if (best(newDiceArr) > currentHighScore) better += p;
     }
     // As an exact share of the 6^k rolls, so near ties sort the same way every time.
     const rolls = 6 ** k;

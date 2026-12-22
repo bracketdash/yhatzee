@@ -5,7 +5,7 @@ A helper for the classic dice game (usually spelled Yahtzee): tell it your roll 
 1. Go here: https://bracketdash.github.io/yhatzee/
 2. Type your five dice under *Current roll*. Each face moves you on to the next die; the arrow keys move around, and Backspace or Delete clears one.
 3. Tap each combo on your score card once you've scored it, so it's struck through.
-4. Read the suggestion: which dice to roll again and the chance it gets you a higher score, or which box to take. The table under it shows what each open box would score with this roll, beside the most it can ever score.
+4. Read the suggestion: which dice to roll again and the chance it gets you a higher score, or which box to take. The table under it shows what each open box that fits would score with this roll, beside the most it can ever score.
 
 Your dice and the combos you've used are saved in your browser, so a reload keeps your card. Start over clears both for a new game.
 

@@ -78,6 +78,8 @@ function generateUsedOptions() {
 }
 
 function handleKeydown(event) {
+  // Leave the browser's own shortcuts (Ctrl+R, say) alone.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   const input = event.target;
   const currentIndex = dice.indexOf(input);
   const isLastInput = currentIndex === 4;

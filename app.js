@@ -1,165 +1,210 @@
-const dice = Array.from(document.querySelectorAll(".dice > input"));
-const used = document.querySelector(".used");
-const suggestion = document.querySelector(".suggestion");
-const yourCombos = document.querySelector(".your-combos");
-const startOver = document.querySelector("#start-over");
-const STORAGE_KEY = "yhatzee";
+/* Yhatzee Companion's page. strategy.js says what to do, from the numbers in values.js. */
+(() => {
+  "use strict";
 
-/** A saved card, or a fresh one: the five dice (0 for an empty one) and which combos are used. */
-function normalize(s) {
-  const ok = (list, length, good) => s && Array.isArray(list) && list.length === length && list.every(good);
-  return {
-    dice: ok(s && s.dice, 5, (v) => Number.isInteger(v) && v >= 0 && v <= 6) ? s.dice.slice() : [0, 0, 0, 0, 0],
-    used: ok(s && s.used, pointCombos.length, (v) => typeof v === "boolean") ? s.used.slice() : new Array(pointCombos.length).fill(false),
-  };
-}
+  const S = YhatzeeStrategy, VALUES = S.unpack(YHATZEE_VALUES);
+  const KEY = "yhatzee", PAR = 3; // a box marked by hand counts as three of its number, until told otherwise
+  const $ = (id) => document.getElementById(id);
+  const dice = [...document.querySelectorAll(".dice > input")];
+  const WORDS = ["", "one", "two", "three", "four", "five"];
 
-/** What's on the page now, to save. */
-function current() {
-  return {
-    dice: dice.map(({ value }) => Number(value) || 0),
-    used: [...used.querySelectorAll("label > input")].map((box) => box.checked),
-  };
-}
+  /* ---------- the card ---------- */
 
-function save() {
-  Playset.store.write(STORAGE_KEY, current()); // private mode: carry on
-}
+  const isUpper = (box) => box < 6;
+  const anyUpper = (used) => used.slice(0, 6).some(Boolean);
+  const mostUpper = (used) => used.slice(0, 6).reduce((sum, on, f) => sum + (on ? 5 * (f + 1) : 0), 0);
 
-/** Put a card on the page. */
-function show(card) {
-  dice.forEach((input, i) => { input.value = card.dice[i] || ""; });
-  used.querySelectorAll("label > input").forEach((box, i) => { box.checked = card.used[i]; });
-  checkBoard();
-}
+  /** A saved card, or a fresh one. Older saves had only the dice and the boxes used. */
+  function normalize(s) {
+    const ok = (list, length, good) => s && Array.isArray(list) && list.length === length && list.every(good);
+    const used = ok(s && s.used, S.BOXES, (v) => typeof v === "boolean") ? s.used.slice() : new Array(S.BOXES).fill(false);
+    const guess = used.slice(0, 6).reduce((sum, on, f) => sum + (on ? PAR * (f + 1) : 0), 0);
+    return {
+      dice: ok(s && s.dice, 5, (v) => Number.isInteger(v) && v >= 0 && v <= 6) ? s.dice.slice() : [0, 0, 0, 0, 0],
+      used,
+      roll: s && [1, 2, 3].includes(s.roll) ? s.roll : 1,
+      upper: s && Number.isInteger(s.upper) && s.upper >= 0 && s.upper <= mostUpper(used) ? s.upper : guess,
+      fifty: s && typeof s.fifty === "boolean" ? s.fifty : true,
+    };
+  }
 
-function checkBoard() {
-  save();
-  const state = current();
-  startOver.disabled = !state.dice.some(Boolean) && !state.used.some(Boolean);
-  const diceArr = [];
-  dice.forEach(({ value }) => {
-    if (value) {
-      diceArr.push(parseInt(value, 10));
-    }
+  const saved = Playset.store.read(KEY);
+  let state = normalize(saved);
+  const history = Playset.store.history(60, saved && saved.history, normalize);
+  const save = () => Playset.store.write(KEY, { ...state, history: history.list });
+
+  /** Make a change that Undo can take back. */
+  function change(next) {
+    history.push(state);
+    state = normalize({ ...state, ...next });
+    render();
+  }
+
+  const card = () => ({ used: state.used.reduce((bits, on, b) => bits | (on ? 1 << b : 0), 0), upper: state.upper, fifty: state.fifty });
+  const finished = () => state.used.every(Boolean);
+  const advice = () => (state.dice.every(Boolean) && !finished() ? S.advise(VALUES, state.dice, 3 - state.roll, card()) : null);
+
+  /** Put this roll in a box and start the next turn. */
+  function score(box) {
+    const found = advice();
+    const pick = found && found.boxes.find((b) => b.box === box);
+    if (!pick) return;
+    const used = state.used.slice();
+    used[box] = true;
+    change({ used, roll: 1, dice: [0, 0, 0, 0, 0], upper: state.upper + (isUpper(box) ? pick.points : 0), fifty: box === S.YAHTZEE ? pick.points > 0 : state.fifty });
+    focusEmpty();
+  }
+
+  /** Which of the five dice are the ones to keep. */
+  function kept(keep) {
+    const left = keep.slice();
+    return state.dice.map((v) => { const i = left.indexOf(v); if (i < 0) return false; left.splice(i, 1); return true; });
+  }
+
+  /** Clear the dice being rolled again, ready for what they land on. */
+  function rollAgain(keep) {
+    const stay = kept(keep);
+    change({ roll: state.roll + 1, dice: state.dice.map((v, i) => (stay[i] ? v : 0)) });
+    focusEmpty();
+  }
+
+  const focusEmpty = () => { const next = dice.find((el) => !el.value); if (next) next.focus({ preventScroll: true }); };
+
+  /* ---------- drawing ---------- */
+
+  const rolls = Playset.choice($("rolls"), {
+    label: "Which roll is this?",
+    options: [{ id: 1, name: "1st roll" }, { id: 2, name: "2nd roll" }, { id: 3, name: "3rd roll" }],
+    value: state.roll,
+    onPick: (roll) => { state.roll = roll; render(); },
   });
-  if (diceArr.length !== 5) {
-    suggestion.innerHTML = "Enter all five dice for a suggestion.";
-    suggestion.classList.add("no-suggestion");
-    yourCombos.classList.add("hidden");
-    return;
-  }
-  const usedCombos = [];
-  used.querySelectorAll("label > input").forEach((usedCombo) => {
-    if (usedCombo.checked) {
-      usedCombos.push(parseInt(usedCombo.id.replace("combo-used-", ""), 10));
+
+  const points = (n) => `${n} point${n === 1 ? "" : "s"}`;
+  const about = (n) => (n < 0.1 ? "less than 0.1 points" : `about ${n.toFixed(1)} points`);
+
+  function render() {
+    save();
+    const found = advice(), best = found && found.boxes[0];
+    dice.forEach((el, i) => { el.value = state.dice[i] || ""; });
+    const stay = found && found.keep ? kept(found.keep) : null;
+    dice.forEach((el, i) => {
+      el.classList.toggle("keep", !!stay && stay[i]);
+      el.classList.toggle("again", !!stay && !stay[i]);
+    });
+    rolls.set(state.roll);
+
+    let say, why = "", act = "";
+    if (finished()) say = "Every box is filled: the game is over.";
+    else if (!found) say = state.dice.some(Boolean) ? "Fill in all five dice." : "Type your five dice to see what to do.";
+    else if (found.keep) {
+      const k = found.keep.length;
+      say = !k ? "Roll all five dice again." : `Keep ${found.keep.join(" ")} and roll the other ${k === 4 ? "one" : WORDS[5 - k]}.`;
+      why = `Worth ${about(found.worth - best.worth)} more by the end than scoring now.`;
+      act = "Enter the new roll";
+    } else {
+      const name = S.NAMES[best.box];
+      say = best.points ? `Take ${name} for ${points(best.points)}.` : `Take a zero in ${name}.`;
+      const second = found.boxes[1];
+      if (second) why = `${about(best.worth - second.worth).replace(/^./, (c) => c.toUpperCase())} better by the end than ${S.NAMES[second.box]}.`;
+      act = "Score it";
     }
+    $("advice").textContent = say;
+    $("why").textContent = why;
+    $("do-it").textContent = act;
+    $("do-it").hidden = !act;
+    $("suggestion").classList.toggle("is-waiting", !found);
+
+    $("now").hidden = !found;
+    $("boxes").innerHTML = found ? found.boxes.map(({ box, points: p, worth }) => {
+      const cost = found.worth - worth, isBest = !found.keep && box === best.box;
+      return `<tr class="${isBest ? "is-best" : ""}"><td><button type="button" class="ps-plain" data-box="${box}" aria-label="Score ${S.NAMES[box]}">${S.NAMES[box]}</button></td><td>${p}</td><td>${isBest ? "best" : cost.toFixed(1)}</td></tr>`;
+    }).join("") : "";
+
+    $("used").querySelectorAll("input").forEach((el, i) => { el.checked = state.used[i]; });
+    const upper = anyUpper(state.used), yahtzee = state.used[S.YAHTZEE];
+    $("card-options").hidden = !upper && !yahtzee;
+    $("upper-row").hidden = !upper;
+    $("fifty-row").hidden = !yahtzee;
+    if (document.activeElement !== $("upper")) $("upper").value = state.upper;
+    $("upper").max = mostUpper(state.used);
+    $("fifty").checked = state.fifty;
+    $("undo").disabled = !history.canUndo();
+    $("start-over").disabled = !state.dice.some(Boolean) && !state.used.some(Boolean) && state.roll === 1;
+  }
+
+  /* ---------- typing the dice ---------- */
+
+  // On a phone, put the keyboard away once the dice are in, so it doesn't cover the advice.
+  const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  function setDie(i, value, next) {
+    state.dice[i] = value;
+    render();
+    if (next === undefined) return;
+    if (value && state.dice.every(Boolean)) { if (touch) dice[i].blur(); else if (next < 5) dice[next].focus(); return; }
+    if (next >= 0 && next < 5) dice[next].focus();
+  }
+
+  /** After a die is typed: on to the next empty one, or just the next. */
+  const after = (i) => { const empty = dice.findIndex((el, j) => j > i && !state.dice[j]); return empty > 0 ? empty : i + 1; };
+
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // leave the browser's own shortcuts alone
+    const i = dice.indexOf(e.target);
+    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); setDie(i, Number(e.key), after(i)); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const to = dice[i + (e.key === "ArrowRight" ? 1 : -1)];
+      if (to) to.focus();
+    } else if (e.key === "Backspace") {
+      e.preventDefault();
+      if (state.dice[i]) setDie(i, 0);
+      else if (i) setDie(i - 1, 0, i - 1);
+    } else if (e.key === "Delete") { e.preventDefault(); setDie(i, 0, i + 1); }
+    else if (e.key === "Enter" && !$("do-it").hidden) { e.preventDefault(); $("do-it").click(); }
+    else if (e.key.length === 1) e.preventDefault();
+  }
+
+  // Phone keyboards often send no usable key; the digit arrives as input instead.
+  function onInput(e) {
+    const i = dice.indexOf(e.target), face = Number(e.target.value.replace(/[^1-6]/g, "").slice(-1)) || 0;
+    setDie(i, face, face ? after(i) : undefined);
+  }
+
+  dice.forEach((el) => {
+    el.addEventListener("keydown", onKey);
+    el.addEventListener("input", onInput);
+    el.addEventListener("focus", () => el.select());
   });
-  suggestion.classList.remove("no-suggestion");
-  yourCombos.classList.remove("hidden");
-  const { combos, message } = getSuggestion(diceArr, usedCombos);
-  yourCombos.querySelector("tbody").innerHTML = combos
-    .map(
-      ({ name, points, max }) =>
-        `<tr><td>${name}</td><td>${points}</td><td>${max}</td></tr>`
-    )
-    .join("");
-  suggestion.innerHTML = message;
-}
 
-function generateUsedOptions() {
-  used.innerHTML = pointCombos
-    .map(
-      ({ name }, index) =>
-        `<label><input type="checkbox" id="combo-used-${index}" /> ${name}</label>`
-    )
-    .join("");
-  used.addEventListener("change", checkBoard);
-}
+  /* ---------- the rest of the page ---------- */
 
-function handleKeydown(event) {
-  // Leave the browser's own shortcuts (Ctrl+R, say) alone.
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const input = event.target;
-  const currentIndex = dice.indexOf(input);
-  const isLastInput = currentIndex === 4;
-  const isFirstInput = currentIndex === 0;
-  const isEmpty = input.value === "";
-  const controlKeys = [
-    "ArrowRight",
-    "ArrowLeft",
-    "Backspace",
-    "Delete",
-    "Enter",
-  ];
-  if (controlKeys.includes(event.key) || event.key.length === 1) {
-    event.preventDefault();
-  }
-  const asNumber = parseInt(event.key);
-  if (!isNaN(asNumber) && asNumber > 0 && asNumber < 7) {
-    input.value = event.key;
-    if (!isLastInput) {
-      dice[currentIndex + 1].focus();
-    }
-    checkBoard();
-  } else if (controlKeys.includes(event.key)) {
-    switch (event.key) {
-      case "ArrowRight":
-        if (!isLastInput) {
-          dice[currentIndex + 1].focus();
-        }
-        break;
-      case "ArrowLeft":
-        if (!isFirstInput) {
-          dice[currentIndex - 1].focus();
-        }
-        break;
-      case "Backspace":
-        if (isEmpty) {
-          if (!isFirstInput) {
-            const prevInput = dice[currentIndex - 1];
-            prevInput.value = "";
-            dice[currentIndex - 1].focus();
-          }
-        } else {
-          input.value = "";
-        }
-        checkBoard();
-        break;
-      case "Delete":
-        input.value = "";
-        if (!isLastInput) {
-          dice[currentIndex + 1].focus();
-        }
-        checkBoard();
-        break;
-    }
-  }
-}
+  $("used").innerHTML = S.NAMES.map((name, i) => `<label><input type="checkbox" data-box="${i}" /> ${name}</label>`).join("");
 
-generateUsedOptions();
+  $("do-it").addEventListener("click", () => {
+    const found = advice();
+    if (found.keep) rollAgain(found.keep); else score(found.boxes[0].box);
+  });
+  $("boxes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-box]");
+    if (b) score(Number(b.dataset.box));
+  });
+  $("used").addEventListener("change", (e) => {
+    const box = Number(e.target.dataset.box), used = state.used.slice();
+    used[box] = e.target.checked;
+    const guess = isUpper(box) ? PAR * (box + 1) * (used[box] ? 1 : -1) : 0;
+    change({ used, upper: Math.min(mostUpper(used), Math.max(0, state.upper + guess)), fifty: box === S.YAHTZEE ? true : state.fifty });
+  });
+  $("upper").addEventListener("input", (e) => {
+    const n = Math.round(Number(e.target.value)), good = e.target.value !== "" && n >= 0 && n <= mostUpper(state.used);
+    e.target.classList.toggle("is-invalid", !good);
+    if (good) { state.upper = n; render(); }
+  });
+  $("upper").addEventListener("blur", (e) => { e.target.classList.remove("is-invalid"); render(); });
+  $("fifty").addEventListener("change", (e) => change({ fifty: e.target.checked }));
+  $("undo").addEventListener("click", () => { if (history.canUndo()) { state = normalize(history.undo()); render(); } });
+  $("start-over").addEventListener("click", () => { change(normalize(null)); focusEmpty(); });
 
-// Phone keyboards often send no usable key on keydown; the digit arrives as
-// input instead. Keep just one die face (1 to 6), and move on as typing does.
-function handleInput(event) {
-  const input = event.target;
-  const faces = input.value.replace(/[^1-6]/g, "");
-  input.value = faces.slice(-1);
-  const i = dice.indexOf(input);
-  if (input.value && i < 4) dice[i + 1].focus();
-  checkBoard();
-}
-
-dice.forEach((input) => {
-  input.addEventListener("keydown", handleKeydown);
-  input.addEventListener("input", handleInput);
-});
-
-startOver.addEventListener("click", () => {
-  show(normalize(null));
-  dice[0].focus();
-});
-
-show(normalize(Playset.store.read(STORAGE_KEY)));
-// Ready for the next die: the first empty one, or the first if all five are in.
-(dice.find((input) => !input.value) || dice[0]).focus();
+  render();
+  focusEmpty();
+  window.YhatzeeApp = { get state() { return state; }, set(s) { change(normalize(s)); } };
+})();

@@ -1,7 +1,7 @@
 {
   "name": "yhatzee",
   "private": true,
-  "description": "Tell it your dice roll and the boxes you've filled, and it says whether to roll again and which dice, or which box to score.",
+  "description": "Tell it your dice, and it says which to keep and which to roll again, or which box to score, to finish with the most points.",
   "scripts": {
     "test": "node --test"
   },

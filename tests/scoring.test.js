@@ -1,15 +1,17 @@
 // Yhatzee Companion scoring checks, against the standard Yahtzee score card.
 // Run with: npm test, or node tests/scoring.test.js
-const { pointCombos, getCombos, getSuggestion, isJoker } = require("../companion.js");
+const S = require("../strategy.js");
 
 const { check, done } = require("./check.js").suite();
-const index = (name) => pointCombos.findIndex((c) => c.name === name);
+const index = (name) => S.NAMES.indexOf(name);
+const bits = (used) => used.reduce((sum, b) => sum | 1 << b, 0);
+/** What a roll scores in a box, or null if it may not go there. */
 const score = (dice, name, used = []) => {
-  const joker = isJoker(dice, used);
-  return pointCombos[index(name)].getPoints([...dice].sort(), joker);
+  const found = S.choices(S.handOf(dice), bits(used)).find((c) => c.box === index(name));
+  return found ? found.points : null;
 };
 
-check("thirteen boxes", pointCombos.length === 13);
+check("thirteen boxes", S.NAMES.length === S.BOXES && S.BOXES === 13);
 
 // Upper section: the total of that number.
 check("aces", score([1, 1, 3, 1, 6], "Aces") === 3);
@@ -36,42 +38,14 @@ check("1 2 3 5 6 isn't a straight", score([1, 2, 3, 5, 6], "Small Straight") ===
 check("Yahtzee is 50", score([6, 6, 6, 6, 6], "YAHTZEE") === 50);
 check("chance is the total", score([1, 3, 4, 6, 6], "Chance") === 20);
 
-// Maximums shown in the table.
-const max = (name) => pointCombos[index(name)].max;
-check("table maximums", max("Full House") === 25 && max("Small Straight") === 30 && max("Large Straight") === 40 && max("YAHTZEE") === 50 && max("Chance") === 30 && max("Sixes") === 30);
-
 // Joker rule: a second Yahtzee with its upper box filled scores as a full house or straight.
 const yahtzeeAndFours = [index("YAHTZEE"), index("Fours")];
 check("no joker while the Yahtzee box is open", score([4, 4, 4, 4, 4], "Full House") === 0);
-check("no joker while its upper box is open", score([4, 4, 4, 4, 4], "Full House", [index("YAHTZEE")]) === 0);
+check("its own upper box first, if that's open", score([4, 4, 4, 4, 4], "Full House", [index("YAHTZEE")]) === null && score([4, 4, 4, 4, 4], "Fours", [index("YAHTZEE")]) === 20);
+check("a joker can't go in another upper box while a lower one is open", score([4, 4, 4, 4, 4], "Sixes", yahtzeeAndFours) === null);
+check("but it can once they're all filled", score([4, 4, 4, 4, 4], "Sixes", [3, 6, 7, 8, 9, 10, 11, 12]) === 0);
 check("joker full house", score([4, 4, 4, 4, 4], "Full House", yahtzeeAndFours) === 25);
 check("joker small straight", score([4, 4, 4, 4, 4], "Small Straight", yahtzeeAndFours) === 30);
 check("joker large straight", score([4, 4, 4, 4, 4], "Large Straight", yahtzeeAndFours) === 40);
-
-// Suggestions.
-{
-  const { combos, message } = getSuggestion([3, 3, 4, 5, 6], [index("Twos")]);
-  check("best combo first", combos[0].name === "Small Straight" && combos[0].points === 30, combos[0]);
-  check("used combos are left out", !combos.some((c) => c.name === "Twos"));
-  check("a sentence comes back", typeof message === "string" && message.length > 10);
-}
-{
-  const everyButYahtzee = pointCombos.map((_, i) => i).filter((i) => i !== index("YAHTZEE"));
-  const { combos, message } = getSuggestion([1, 2, 3, 4, 6], everyButYahtzee);
-  check("nothing scoring doesn't crash", combos.length === 0 && /Reroll|zero in YAHTZEE/.test(message), message);
-}
-{
-  const all = pointCombos.map((_, i) => i);
-  const { message } = getSuggestion([1, 2, 3, 4, 6], all);
-  check("all boxes used ends the game", /game is over/.test(message), message);
-}
-{
-  const { message } = getSuggestion([6, 6, 6, 6, 6], []);
-  check("takes a Yahtzee", /YAHTZEE for 50/.test(message), message);
-}
-{
-  const combos = getCombos([1, 1, 1, 1, 2], pointCombos);
-  check("combos sorted high to low", combos.every((c, i) => i === 0 || combos[i - 1].points >= c.points));
-}
 
 done();

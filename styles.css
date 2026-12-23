@@ -8,6 +8,7 @@ h2 + .ps-hint { margin-top: -4px; }
 /* ---------- the five dice ---------- */
 
 .dice {
+  margin-top: var(--ps-space-4);
   display: flex;
   gap: 10px;
   justify-content: space-between;
@@ -46,6 +47,17 @@ h2 + .ps-hint { margin-top: -4px; }
   border-style: solid;
   box-shadow: var(--ps-ring);
 }
+
+/* What to do with each die: the ones to keep are filled in, the ones to roll again fade. */
+.dice > input.keep {
+  background: var(--ps-accent-soft);
+  border-color: var(--ps-accent);
+}
+.dice > input.again {
+  border-style: dashed;
+  color: var(--ps-muted);
+}
+.dice > input.again:not(:focus) { box-shadow: none; }
 
 .dice > input::selection {
   background: none;
@@ -110,37 +122,46 @@ h2 + .ps-hint { margin-top: -4px; }
 .suggestion {
   background: var(--ps-accent-soft);
   border-radius: var(--ps-radius-lg);
+  margin: var(--ps-space-4) 0;
+  min-height: 132px; /* so the buttons under it stay put */
+  padding: var(--ps-space-4);
+  text-align: center;
+}
+
+.suggestion > p { margin: 0; }
+
+#advice {
   color: var(--ps-ink);
   font-size: var(--ps-text-lg);
   font-weight: var(--ps-weight-bold);
   line-height: 1.4;
-  margin: 0;
-  padding: var(--ps-space-3) var(--ps-space-4);
 }
 
-.suggestion.no-suggestion {
-  background: var(--ps-surface-2);
+#why {
+  color: var(--ps-muted);
+  font-size: var(--ps-text-sm);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+#do-it { margin-top: var(--ps-space-3); }
+
+.suggestion.is-waiting { background: var(--ps-surface-2); }
+.suggestion.is-waiting > #advice {
   color: var(--ps-muted);
   font-size: var(--ps-text-md);
   font-weight: 400;
 }
 
-.your-combos {
-  padding-top: var(--ps-space-4);
-}
+/* ---------- scoring this roll ---------- */
 
-.your-combos.hidden {
-  display: none;
-}
-
-/* The scores each combo would get with this roll. */
-.your-combos table {
+table {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
   width: 100%;
 }
 
-.your-combos th {
+th {
   border-bottom: 1px solid var(--ps-line-strong);
   color: var(--ps-muted);
   font-size: var(--ps-text-xs);
@@ -151,18 +172,30 @@ h2 + .ps-hint { margin-top: -4px; }
   text-transform: uppercase;
 }
 
-.your-combos td {
+td {
+  border-bottom: 1px solid var(--ps-line);
   color: var(--ps-text);
   font-size: var(--ps-text-md);
-  padding: 7px 4px;
+  padding: 2px 4px;
   text-align: right;
 }
 
-.your-combos th:first-child,
-.your-combos td:first-child {
+th:first-child, td:first-child { text-align: left; }
+tr:last-child td { border-bottom: 0; }
+tr.is-best td { color: var(--ps-ink); font-weight: var(--ps-weight-bold); }
+
+td button {
+  color: var(--ps-link, var(--ps-accent));
+  font-size: inherit;
+  font-weight: inherit;
+  min-height: 34px;
   text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: 100%;
 }
 
-.your-combos tr:not(:last-of-type) td {
-  border-bottom: 1px solid var(--ps-line);
-}
+/* ---------- the card's totals ---------- */
+
+#card-options { margin-top: var(--ps-space-3); }
+#upper { width: 84px; }

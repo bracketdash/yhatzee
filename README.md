@@ -8,6 +8,8 @@ A helper for the classic dice game (usually spelled Yahtzee): tell it your dice,
 4. When it says to score, tap **Score it**: the box is crossed off, its points are added up, and the next turn starts. Rather put it somewhere else? Tap a box under **Score it now**. The last column is what each one costs you by the end of the game, on average.
 5. Starting partway through a game? Tap the boxes you've used on **Your score card**, then set your points in Aces to Sixes and whether your Yahtzee box holds 50. They change what's best: 63 in Aces to Sixes earns 35 more, and each extra Yahtzee earns 100. A box you mark by hand counts as three of its number until you say otherwise.
 
+No dice handy? **Virtual Roll** rolls them for you: all five to start a turn, then the ones the advice says to roll again. To roll different ones, clear those dice first, and set which roll it is. It turns off when it's time to score.
+
 **Undo** takes back a roll, a score or a change to the card, and the game is saved in your browser.
 
 ## How it works

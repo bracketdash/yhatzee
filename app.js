@@ -68,6 +68,24 @@
     focusEmpty();
   }
 
+  /** Which dice Virtual Roll would roll: the empty ones, or with none empty, the ones the advice isn't keeping. */
+  function toRoll(found = advice()) {
+    if (finished()) return [];
+    const all = [0, 1, 2, 3, 4], empty = all.filter((i) => !state.dice[i]);
+    if (empty.length || !found || !found.keep) return empty;
+    const stay = kept(found.keep);
+    return all.filter((i) => !stay[i]);
+  }
+
+  /** Roll dice on the page, for playing without any. Rolling again after a full roll is the next roll of the turn. */
+  function virtualRoll() {
+    const rolling = toRoll();
+    if (!rolling.length) return;
+    const again = state.dice.every(Boolean);
+    change({ roll: state.roll + (again ? 1 : 0), dice: state.dice.map((v, i) => (rolling.includes(i) ? 1 + Math.floor(Math.random() * 6) : v)) });
+    if ($("virtual-roll").disabled) $("do-it").focus({ preventScroll: true }); // nothing left to roll, so the keyboard goes on to Score it
+  }
+
   const focusEmpty = () => { const next = dice.find((el) => !el.value); if (next) next.focus({ preventScroll: true }); };
 
   /* ---------- drawing ---------- */
@@ -128,6 +146,7 @@
     if (document.activeElement !== $("upper")) $("upper").value = state.upper;
     $("upper").max = mostUpper(state.used);
     $("fifty").checked = state.fifty;
+    $("virtual-roll").disabled = !toRoll(found).length;
     $("undo").disabled = !history.canUndo();
     $("start-over").disabled = !state.dice.some(Boolean) && !state.used.some(Boolean) && state.roll === 1;
   }
@@ -201,6 +220,7 @@
   });
   $("upper").addEventListener("blur", (e) => { e.target.classList.remove("is-invalid"); render(); });
   $("fifty").addEventListener("change", (e) => change({ fifty: e.target.checked }));
+  $("virtual-roll").addEventListener("click", virtualRoll);
   $("undo").addEventListener("click", () => { if (history.canUndo()) { state = normalize(history.undo()); render(); } });
   $("start-over").addEventListener("click", () => { change(normalize(null)); focusEmpty(); });
 

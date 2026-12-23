@@ -35,6 +35,7 @@
 
   /** Make a change that Undo can take back. */
   function change(next) {
+    typing = false;
     history.push(state);
     state = normalize({ ...state, ...next });
     render();
@@ -213,12 +214,17 @@
     const guess = isUpper(box) ? PAR * (box + 1) * (used[box] ? 1 : -1) : 0;
     change({ used, upper: Math.min(mostUpper(used), Math.max(0, state.upper + guess)), fifty: box === S.YAHTZEE ? true : state.fifty });
   });
+  let typing = false; // is a number being typed in there?
   $("upper").addEventListener("input", (e) => {
     const n = Math.round(Number(e.target.value)), good = e.target.value !== "" && n >= 0 && n <= mostUpper(state.used);
     e.target.classList.toggle("is-invalid", !good);
-    if (good) { state.upper = n; render(); }
+    if (!good || n === state.upper) return;
+    if (!typing) history.push(state); // one step for Undo, however many digits it takes
+    typing = true;
+    state = { ...state, upper: n };
+    render();
   });
-  $("upper").addEventListener("blur", (e) => { e.target.classList.remove("is-invalid"); render(); });
+  $("upper").addEventListener("blur", (e) => { typing = false; e.target.classList.remove("is-invalid"); render(); });
   $("fifty").addEventListener("change", (e) => change({ fifty: e.target.checked }));
   $("virtual-roll").addEventListener("click", virtualRoll);
   $("undo").addEventListener("click", () => { if (history.canUndo()) { state = normalize(history.undo()); render(); } });

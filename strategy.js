@@ -95,7 +95,7 @@
   function worthOf(values, { used, upper, fifty }, roll, box, points) {
     let gain = points, up = upper;
     if (box < 6) { up = Math.min(UPPER_GOAL, upper + points); if (upper < UPPER_GOAL && up >= UPPER_GOAL) gain += UPPER_BONUS; }
-    if (fifty && faceOfFive[roll] >= 0) gain += YAHTZEE_BONUS;
+    if (fifty && used >> YAHTZEE & 1 && faceOfFive[roll] >= 0) gain += YAHTZEE_BONUS;
     return gain + values[place(used | 1 << box, up, box === YAHTZEE ? points > 0 : fifty)];
   }
 

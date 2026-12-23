@@ -71,6 +71,16 @@ check("boxes come best first", advise([3, 3, 4, 5, 6], 0).boxes.every((b, i, all
 check("the 35 points count: three 4s finish the bonus", advise([4, 4, 4, 6, 6], 0, { used: usedBut("Fours", "3 of a Kind"), upper: 51, fifty: false }).boxes[0].box === box("Fours"));
 check("a full card has nothing to do", advise([1, 2, 3, 4, 5], 2, { used: S.ALL, upper: 63, fifty: true }).boxes.length === 0);
 {
+  // `fifty` says nothing until the Yahtzee box is used, whatever it's set to.
+  let differ = 0;
+  for (let k = 0; k < 300; k++) {
+    const card = { used: Math.floor(rng() * S.ALL) & ~(1 << S.YAHTZEE), upper: 0 }, dice = Array.from({ length: 5 }, () => 1 + Math.floor(rng() * (k % 3 ? 6 : 2)));
+    const [yes, no] = [true, false].map((fifty) => JSON.stringify(advise(dice, k % 3, { ...card, fifty })));
+    if (yes !== no) differ++;
+  }
+  check("no 100 for the first Yahtzee", differ === 0, differ);
+}
+{
   const card = { used: usedBut("Chance"), upper: 63, fifty: true };
   check("another Yahtzee is worth 100 once 50 is in the box", advise([1, 1, 1, 1, 1], 0, card).worth === 105 && advise([1, 1, 1, 1, 1], 0, { ...card, fifty: false }).worth === 5);
 }

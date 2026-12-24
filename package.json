@@ -3,7 +3,8 @@
   "private": true,
   "description": "Tell it your dice, and it says which to keep and which to roll again, or which box to score, to finish with the most points.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "stamp": "node tools/stamp.js"
   },
   "devDependencies": {
     "playset": "^1.1.2"

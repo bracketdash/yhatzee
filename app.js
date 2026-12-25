@@ -1,4 +1,4 @@
-/* Yhatzee Companion's page. strategy.js says what to do, from the numbers in values.js. */
+/* Yhatzee Helper's page. strategy.js says what to do, from the numbers in values.js. */
 (() => {
   "use strict";
 

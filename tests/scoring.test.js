@@ -1,4 +1,4 @@
-// Yhatzee Companion scoring checks, against the standard Yahtzee score card.
+// Yhatzee Helper scoring checks, against the standard Yahtzee score card.
 // Run with: npm test, or node tests/scoring.test.js
 const S = require("../strategy.js");
 

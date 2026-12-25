@@ -1,4 +1,4 @@
-# Yhatzee Companion
+# Yhatzee Helper
 
 A helper for the classic dice game (usually spelled Yahtzee): tell it your dice, and it says which to keep and which to roll again, or which box to score, to finish with the most points.
 

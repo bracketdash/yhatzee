@@ -8,7 +8,7 @@
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@1/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=514ff140" />
+    <link rel="stylesheet" href="styles.css?v=3e15b836" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -81,8 +81,14 @@
               <tbody id="boxes"></tbody>
             </table>
           </div>
+          <div id="later">
+            <h2>Score it now</h2>
+            <p class="ps-hint">Put in all five dice to see what each box would score.</p>
+          </div>
+        </div>
+        <div class="ps-pane">
           <h2>Your score card</h2>
-          <p class="ps-hint">Boxes are crossed off as you score them. Tap one to change it.</p>
+          <p class="ps-hint">Boxes cross off as you score. Tap one to change it.</p>
           <div class="used" id="used"></div>
           <div class="ps-options" id="card-options">
             <label id="upper-row">Points in Aces to Sixes <input type="number" id="upper" min="0" max="105" inputmode="numeric" /></label>

@@ -3,6 +3,7 @@
 
 .ps-container h2 { margin: var(--ps-space-6) 0 var(--ps-space-2); }
 h2:first-child:not(.ps-pane + .ps-pane > *) { margin-top: 0; }
+#later { display: none; }
 h2 + .ps-hint { margin-top: -4px; }
 
 /* ---------- the five dice ---------- */
@@ -199,3 +200,22 @@ td button {
 
 #card-options { margin-top: var(--ps-space-3); }
 #upper { width: 84px; }
+
+/* On a wide screen: the dice, with the score card under them, and what each box scores beside both. */
+@media (min-width: 960px) {
+  .ps-app > .ps-container.ps-panes {
+    grid-template-areas: "dice boxes" "card boxes";
+    grid-template-rows: auto 1fr;
+    row-gap: var(--ps-space-5);
+  }
+  .ps-pane:nth-child(1) { grid-area: dice; }
+  .ps-pane:nth-child(2) { grid-area: boxes; }
+  .ps-pane:nth-child(3) { grid-area: card; }
+  #now > h2, #later > h2 { margin-top: 0; }
+  #now[hidden] + #later { display: block; }
+  .dice, .suggestion { margin-block: var(--ps-space-3); }
+  .suggestion { min-height: 124px; padding-block: var(--ps-space-3); }
+  .used { gap: 5px; }
+  .used > label { padding-inline: 9px; }
+  #card-options { margin-top: var(--ps-space-2); }
+}
